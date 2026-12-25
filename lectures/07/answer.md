@@ -74,11 +74,46 @@
 
 <!-- 基礎・実装・発展1・発展2の順に進め、できたところまで書いて提出します。 -->
 
-- どこまで進んだか：基礎 / 実装 / 発展1 / 発展2
-- やったこと：
+- どこまで進んだか：基礎 
+- やったこと：初回デプロイを完了し、動作確認を行った。
 - 基礎の記録（動作・公開範囲・構成・月額試算。実装・発展1・発展2 は下の欄に書きます）：
-- AI ツールを使った箇所と、自分で確かめた範囲：
-- 気づき・疑問：
+     - 動作：
+          - 時刻：2026-12-25T09:58:54.119000+00:00 (UTC時刻)
+          - 使ったモデル：us.amazon.nova-lite-v1:0
+          - トークン数：
+               - 初回："inputTokens": 15, "outputTokens": 512, "totalTokens": 527, "cacheReadInputTokenCount": 0, "cacheWriteInputTokenCount": 0
+               - 2往復：inputTokens": 543, "outputTokens": 462, "totalTokens": 1005, "cacheReadInputTokenCount": 0, "cacheWriteInputTokenCount": 0
+               - 3往復："inputTokens": 1015, "outputTokens": 512, "totalTokens": 1527, "cacheReadInputTokenCount": 0, "cacheWriteInputTokenCount": 0
+          - 実行時間：
+               - 初回：Duration: 4580.03 msBilled Duration: 4908 ms 
+               - 2往復：Duration: 2501.25 msBilled Duration: 2502 ms
+               - 3往復：Duration: 4266.78 msBilled Duration: 4267
+     - 公開範囲：
+          - URLを開く: 誰でも可能
+          - API: APIでチャットをするには認証が必要
+          - サインアップ：Terraformでallowed_emailesに記載したメールアドレスのユーザのみ
+          - ログインしないとできないこと：サインアップしてチャット画面を開くこと、APIでのチャット
+     - 構成：下記の表
+     - 月額試算：下記の仮定で計算する
+          - 1回の質問あたり、3往復チャットをすると仮定
+          - 1か月あたり、利用者100名で、一日10回チャットを行い、20日使用すると仮定
+          - 入出力トークンは上記の実測より
+               - 入力：15 + 543 + 1,015 ＝ 1,573トークン/3往復
+               - 出力：512 + 462 + 512 ＝ 1,486トークン/3往復
+          - 月20,000回行われると、推定料金は約 $9.02 USD
+
+| 役割 | 該当する Terraform state のリソース |
+|---|---|
+| 画面の配信（CDN） | `aws_cloudfront_distribution.website`<br>`aws_cloudfront_origin_access_control.website` |
+| 画面ファイルの保存 | `aws_s3_bucket.website`<br>`aws_s3_bucket_public_access_block.website`<br>`aws_s3_bucket_cors_configuration.website`<br>`aws_s3_bucket_policy.website`<br>`aws_s3_object.index_html`<br>`aws_s3_object.config_js`<br>`aws_s3_object.frontend[...]` |
+| 利用者の認証 | `aws_cognito_user_pool.chatbot`<br>`aws_cognito_user_pool_client.chatbot`<br>`aws_cognito_user.allowed[0]`<br>`aws_api_gateway_authorizer.cognito` |
+| API の入口 | `aws_api_gateway_rest_api.chatbot`<br>`aws_api_gateway_resource.chat`<br>`aws_api_gateway_method.chat_post`<br>`aws_api_gateway_integration.chat_post`<br>`aws_api_gateway_deployment.chatbot`<br>`aws_api_gateway_stage.prod` |
+| アプリの処理 | `aws_lambda_function.chat` |
+| 回答の生成（Amazon Bedrock） | `aws_iam_role_policy.chat_lambda_bedrock` |
+| ログ | `aws_cloudwatch_log_group.chat_lambda` |
+     
+- AI ツールを使った箇所と、自分で確かめた範囲：構成の理解、API単価の読み取り、計算をAIの補助で行った。
+- 気づき・疑問：想像していたよりも利用料金が安く感じた。普段使うようなAIはエージェント的な動作をして大量にトークンを消費しているため料金が高くなっていて、今回のような単純な質問に対する答えをエージェント的な動作なく行うだけであれば利用料は抑えられると気付いた。
 
 ### 実装 の記録
 
